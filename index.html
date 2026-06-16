@@ -1,0 +1,1344 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Gen Guru - Sistem Perangkat Ajar Nasional Terintegrasi</title>
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    animation: {
+                        'spin-slow': 'spin 12s linear infinite',
+                        'bounce-slow': 'bounce 4s ease-in-out infinite',
+                    }
+                }
+            }
+        }
+    </script>
+    <!-- React & ReactDOM CDN -->
+    <script src="https://unpkg.com/react@18/umd/react.production.min.js" crossorigin></script>
+    <script src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js" crossorigin></script>
+    <!-- Babel compiler for in-browser JSX parsing -->
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Plus Jakarta Sans', sans-serif;
+        }
+        /* Custom scrollbar styling */
+        ::-webkit-scrollbar {
+            width: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #f1f1f1;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #cbd5e1;
+            border-radius: 10px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #94a3b8;
+        }
+    </style>
+</head>
+<body class="bg-gradient-to-br from-indigo-50 via-pink-50 to-cyan-50 text-slate-800 antialiased min-h-screen relative overflow-x-hidden">
+
+    <div id="root"></div>
+
+    <!-- React Application Logic Script -->
+    <script type="text/babel">
+        const { useState, useRef, useEffect } = React;
+
+        const JENJANG = ['PAUD/TK', 'SD', 'SMP', 'SMA', 'SMK', 'SLB'];
+
+        const PERANGKAT = [
+          'Modul Ajar / RPP',
+          'Tujuan Pembelajaran (TP)',
+          'Alur Tujuan Pembelajaran (ATP)',
+          'Kriteria Ketercapaian (KKTP)',
+          'Asesmen Diagnostik',
+          'Kisi-kisi & Soal (30 Butir)',
+          'Bank Soal (30 Butir)',
+          'Rubrik Penilaian',
+          'Lembar Kerja Peserta Didik (LKPD)',
+          'Media Ajar / PPT Outline',
+          'Program Tahunan (Prota)',
+          'Program Semester (Promes)',
+          'Jurnal Mengajar',
+          'Refleksi Guru & Siswa'
+        ];
+
+        const SMK_DATABASE = {
+          'Teknologi Manufaktur dan Rekayasa': {
+            'Teknik Otomotif': [
+              'Teknik Kendaraan Ringan (TKR/TKRO)',
+              'Teknik Sepeda Motor (TSM/TBSM)',
+              'Teknik Alat Berat (TAB)',
+              'Teknik Ototronik',
+              'Teknik Bodi Kendaraan Ringan'
+            ],
+            'Teknik Mesin': [
+              'Teknik Pemesinan',
+              'Teknik Mekanik Industri',
+              'Teknik Pengecoran Logam',
+              'Desain Gambar Mesin',
+              'Teknik Pemesinan Pesawat Udara',
+              'Teknik Pemesinan Kapal'
+            ],
+            'Teknik Pengelasan dan Fabrikasi Logam': [
+              'Teknik Pengelasan',
+              'Teknik Pengelasan Kapal',
+              'Teknik Fabrikasi Logam dan Manufaktur'
+            ],
+            'Teknik Kelistrikan': [
+              'Teknik Instalasi Tenaga Listrik (TITL)',
+              'Teknik Otomasi Industri (TOI)',
+              'Teknik Pendingin dan Tata Udara (TPTU)',
+              'Teknik Jaringan Tenaga Listrik (TJTL)',
+              'Teknik Mekatronika'
+            ]
+          },
+          'Teknologi Rekayasa': {
+            'Teknik Ketenagalistrikan': [
+              '⚡ Teknik Instalasi Tenaga Listrik (TITL)',
+              '⚡ Teknik Pembangkit Tenaga Listrik (TPTL)',
+              '⚡ Teknik Jaringan Tenaga Listrik (TJTL)'
+            ],
+            'Teknik Konstruksi dan Properti': [
+              '🏠 Desain Pemodelan dan Informasi Bangunan (DPIB)',
+              '🏠 Konstruksi Gedung, Sanitasi dan Perawatan (KGSP)',
+              '🏠 Bisnis Konstruksi dan Properti (BKP)'
+            ]
+          },
+          'Teknologi Informasi': {
+            'Pengembangan Perangkat Lunak dan Gim (PPLG)': [
+              'Rekayasa Perangkat Lunak (RPL)',
+              'Pengembangan Gim',
+              'Sistem Informasi, Jaringan, dan Aplikasi (SIJA)'
+            ],
+            'Teknik Jaringan Komputer dan Telekomunikasi (TJKT)': [
+              'Administrasi Jaringan & Fiber Optic',
+              'Cloud Computing & Cybersecurity',
+              'Server, IoT & AI Tools'
+            ]
+          },
+          'Bisnis dan Manajemen': {
+            'Akuntansi dan Keuangan Lembaga (AKL)': [
+              'Akuntansi',
+              'Layanan Perbankan',
+              'Layanan Perbankan Syariah'
+            ],
+            'Manajemen Perkantoran dan Layanan Bisnis (MPLB)': [
+              'Manajemen Perkantoran',
+              'Manajemen Logistik'
+            ],
+            'Pemasaran': [
+              'Bisnis Digital',
+              'Bisnis Retail'
+            ]
+          },
+          'Pariwisata': {
+            'Kuliner & Perhotelan': [
+              'Perhotelan (Layanan Akomodasi)',
+              'Kuliner (Tata Boga)',
+              'Tata Kecantikan Kulit dan Rambut',
+              'Spa & Wellness'
+            ],
+            'Usaha Layanan Pariwisata': [
+              'Usaha Layanan Perjalanan Wisata (ULPW)',
+              'Wisata Pertemuan, Insentif, Konvensi, dan Pameran (MICE)'
+            ]
+          },
+          'Seni dan Ekonomi Kreatif': {
+            'Desain Komunikasi Visual (DKV)': [
+              'Branding & UI/UX Design',
+              'Multimedia & Motion Graphic',
+              'Digital Content Creator'
+            ],
+            'Desain dan Produksi Busana': [
+              'Desain dan Produksi Busana (DPB)',
+              'Desain dan Produksi Busana (Tata Busana)',
+              'Kriya Kreatif Batik dan Tekstil',
+              'Kriya Kreatif Keramik dan Logam'
+            ],
+            'Animasi': [
+              'Animasi 2D',
+              'Animasi 3D',
+              'Visual Effect'
+            ]
+          },
+          'Kesehatan dan Pekerjaan Sosial': {
+            'Layanan Kesehatan': [
+              'Layanan Penunjang Keperawatan & Caregiving',
+              'Layanan Penunjang Dental Care'
+            ],
+            'Teknologi Farmasi': [
+              'Farmasi Klinis dan Komunitas',
+              'Obat & Pelayanan Farmasi',
+              'Kimia & Farmasi Industri'
+            ]
+          },
+          'Agribisnis dan Agroteknologi': {
+            'Agribisnis Pertanian': [
+              'Agribisnis Tanaman Pangan dan Hortikultura',
+              'Agribisnis Perbenihan Tanaman',
+              'Agribisnis Ternak Unggas',
+              'Agribisnis Ternak Ruminansia',
+              'Kesehatan Hewan'
+            ]
+          },
+          'Kemaritiman dan Kelautan': {
+            'Pelayaran Kapal Penangkap Ikan': [
+              'Nautika Kapal Penangkap Ikan (NKPI)',
+              'Teknika Kapal Penangkap Ikan (TKPI)'
+            ],
+            'Pelayaran Kapal Niaga': [
+              'Nautika Kapal Niaga (NKN)',
+              'Teknika Kapal Niaga (TKN)'
+            ],
+            'Agribisnis Perikanan': [
+              'Agribisnis Perikanan Air Tawar',
+              'Agribisnis Perikanan Payau dan Laut',
+              'Agribisnis Pengolahan Hasil Perikanan'
+            ]
+          }
+        };
+
+        const MAPEL_DB = {
+          'PAUD/TK': [
+            'Nilai Agama & Karakter',
+            'Literasi Awal',
+            'Numerasi Dasar',
+            'Pengembangan Motorik',
+            'Sosial Emosional',
+            'Seni & Kreativitas',
+            'Bermain Bermakna (Play Based Learning)'
+          ],
+          'SD': [
+            'Pendidikan Agama dan Budi Pekerti',
+            'Pendidikan Pancasila',
+            'Bahasa Indonesia',
+            'Matematika',
+            'IPAS (Ilmu Pengetahuan Alam dan Sosial)',
+            'Seni dan Budaya',
+            'PJOK',
+            'Bahasa Inggris (Wajib Nasional)',
+            'Koding & Kecerdasan Artifisial (AI)',
+            'Muatan Lokal'
+          ],
+          'SMP': [
+            'Pendidikan Agama dan Budi Pekerti',
+            'Pendidikan Pancasila',
+            'Bahasa Indonesia',
+            'Matematika',
+            'IPA',
+            'IPS',
+            'Bahasa Inggris (Wajib)',
+            'Informatika',
+            'Seni dan Prakarya',
+            'PJOK',
+            'Koding & Kecerdasan Artifisial (AI)',
+            'Muatan Lokal'
+          ],
+          'SMA': [
+            'Pendidikan Agama dan Budi Pekerti',
+            'Pendidikan Pancasila',
+            'Bahasa Indonesia',
+            'Matematika',
+            'Bahasa Inggris',
+            'Informatika',
+            'PJOK',
+            'Seni Budaya',
+            'Fisika (Pilihan/Minat)',
+            'Kimia (Pilihan/Minat)',
+            'Biologi (Pilihan/Minat)',
+            'Ekonomi (Pilihan/Minat)',
+            'Sosiologi (Pilihan/Minat)',
+            'Geografi (Pilihan/Minat)',
+            'Sejarah (Pilihan/Minat)',
+            'Bahasa Asing (Pilihan)',
+            'Kewirausahaan',
+            'Koding & AI (Pilihan)'
+          ],
+          'SLB': [
+            'Pendidikan Agama',
+            'Pendidikan Pancasila',
+            'Bahasa Indonesia Fungsional',
+            'Matematika Fungsional',
+            'Bina Diri / Kemandirian',
+            'Keterampilan Vokasional',
+            'Komunikasi & Interaksi',
+            'Keterampilan Hidup (Life Skills)',
+            'Seni Budaya Adaptif',
+            'PJOK Adaptif'
+          ]
+        };
+
+        const DPL_LIST = [
+          { id: 'DPL1', label: 'Keimanan dan Ketakwaan terhadap Tuhan YME' },
+          { id: 'DPL2', label: 'Kewargaan' },
+          { id: 'DPL3', label: 'Penalaran Kritis' },
+          { id: 'DPL4', label: 'Kreativitas' },
+          { id: 'DPL5', label: 'Kolaborasi' },
+          { id: 'DPL6', label: 'Kemandirian' },
+          { id: 'DPL7', label: 'Kesehatan' },
+          { id: 'DPL8', label: 'Komunikasi' }
+        ];
+
+        const SvgIcon = ({ name, className = "w-5 h-5" }) => {
+            const icons = {
+                sparkles: (
+                    <svg fill="none" viewBox="0 0 24 24" strokeWidth={1.5} stroke="currentColor" className={className}>
+                        <path strokeLinecap="round" strokeLinejoin="round" d="M9.813 15.904L9 21l-.813-5.096L3 15l5.096-.813L9 9l.813 5.187L15 15l-5.187.904zM18 10.5l-.562 3.562L13.875 14.5l3.563.563.562 3.562.562-3.562 3.563-.563-3.563-.563-.562-3.562z" />
+                    </svg>
+                ),
+                settings: (
+                    <svg fill="none" viewBox="0 0 24 24" strokeWidth={1.5} stroke="currentColor" className={className}>
+                        <path strokeLinecap="round" strokeLinejoin="round" d="M9.594 3.94c.09-.542.56-.94 1.11-.94h2.593c.55 0 1.02.398 1.11.94l.213 1.281c.063.374.313.686.645.87.074.04.147.083.22.127.324.196.72.257 1.075.124l1.217-.456a1.125 1.125 0 011.37.49l1.296 2.247a1.125 1.125 0 01-.26 1.43l-1.003.828c-.293.241-.438.613-.43.992a7.723 7.723 0 010 .255c-.008.378.137.75.43.991l1.004.827c.424.35.534.954.26 1.43l-1.298 2.247a1.125 1.125 0 01-1.369.491l-1.217-.456c-.355-.133-.75-.072-1.076.124a6.57 6.57 0 01-.22.128c-.331.183-.581.495-.644.869l-.213 1.28c-.09.543-.56.941-1.11.941h-2.594c-.55 0-1.02-.398-1.11-.94l-.213-1.281c-.062-.374-.312-.686-.644-.87a6.52 6.52 0 01-.22-.127c-.325-.196-.72-.257-1.076-.124l-1.217.456a1.125 1.125 0 01-1.369-.49l-1.297-2.247a1.125 1.125 0 01.26-1.43l1.004-.827c.292-.24.437-.613.43-.992a6.932 6.932 0 010-.255c.007-.378-.138-.75-.43-.991l-1.004-.827a1.125 1.125 0 01-.26-1.43l1.297-2.247a1.125 1.125 0 011.37-.491l1.216.456c.356.133.751.072 1.076-.124.072-.044.146-.087.22-.128.332-.183.582-.495.644-.869l.214-1.28z" />
+                        <path strokeLinecap="round" strokeLinejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+                    </svg>
+                ),
+                download: (
+                    <svg fill="none" viewBox="0 0 24 24" strokeWidth={1.5} stroke="currentColor" className={className}>
+                        <path strokeLinecap="round" strokeLinejoin="round" d="M3 16.5v2.25A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75V16.5M16.5 12L12 16.5m0 0L7.5 12m4.5 4.5V3" />
+                    </svg>
+                ),
+                loader: (
+                    <svg fill="none" viewBox="0 0 24 24" strokeWidth={1.5} stroke="currentColor" className={`${className} animate-spin`}>
+                        <path strokeLinecap="round" strokeLinejoin="round" d="M16.023 9.348h4.992v-.001M2.985 19.644v-4.992m0 0h4.992m-4.993 0l3.181 3.183a8.25 8.25 0 0013.803-3.7M4.031 9.865a8.25 8.25 0 0113.803-3.7l3.181 3.182m0-4.991v4.99" />
+                    </svg>
+                ),
+                activity: (
+                    <svg fill="none" viewBox="0 0 24 24" strokeWidth={1.5} stroke="currentColor" className={className}>
+                        <path strokeLinecap="round" strokeLinejoin="round" d="M3.75 13.5l10.5-11.25L12 10.5h8.25L9.75 21.75 12 13.5H3.75z" />
+                    </svg>
+                ),
+                bookmark: (
+                    <svg fill="none" viewBox="0 0 24 24" strokeWidth={1.5} stroke="currentColor" className={className}>
+                        <path strokeLinecap="round" strokeLinejoin="round" d="M17.593 3.322c1.1.128 1.907 1.077 1.907 2.185V21L12 17.25 4.5 21V5.507c0-1.108.806-2.057 1.907-2.185a48.507 48.507 0 0111.186 0z" />
+                    </svg>
+                ),
+                logout: (
+                    <svg fill="none" viewBox="0 0 24 24" strokeWidth={1.5} stroke="currentColor" className={className}>
+                        <path strokeLinecap="round" strokeLinejoin="round" d="M15.75 9V5.25A2.25 2.25 0 0013.5 3h-6a2.25 2.25 0 00-2.25 2.25v13.5A2.25 2.25 0 007.5 21h6a2.25 2.25 0 002.25-2.25V15M19.5 12l-3-3m3 3l-3 3m3-3H9" />
+                    </svg>
+                ),
+                user: (
+                    <svg fill="none" viewBox="0 0 24 24" strokeWidth={1.5} stroke="currentColor" className={className}>
+                        <path strokeLinecap="round" strokeLinejoin="round" d="M15.75 6a3.75 3.75 0 11-7.5 0 3.75 3.75 0 017.5 0zM4.501 20.118a7.5 7.5 0 0114.998 0A17.933 17.933 0 0112 21.75c-2.676 0-5.216-.584-7.499-1.632z" />
+                    </svg>
+                ),
+                lock: (
+                    <svg fill="none" viewBox="0 0 24 24" strokeWidth={1.5} stroke="currentColor" className={className}>
+                        <path strokeLinecap="round" strokeLinejoin="round" d="M16.5 10.5V6.75a4.5 4.5 0 10-9 0v3.75m-.75 11.25h10.5a2.25 2.25 0 002.25-2.25v-6.75a2.25 2.25 0 00-2.25-2.25H6.75a2.25 2.25 0 00-2.25 2.25v6.75a2.25 2.25 0 002.25 2.25z" />
+                    </svg>
+                )
+            };
+            return icons[name] || null;
+        };
+
+        function App() {
+          // --- Authentication States ---
+          const [isLoggedIn, setIsLoggedIn] = useState(() => {
+            return localStorage.getItem('genguru_is_logged_in') === 'true';
+          });
+          const [authUsername, setAuthUsername] = useState('');
+          const [authPassword, setAuthPassword] = useState('');
+          const [isRegistering, setIsRegistering] = useState(false);
+          const [loginError, setLoginError] = useState('');
+          const [registerSuccess, setRegisterSuccess] = useState('');
+
+          // --- Form States ---
+          const [formData, setFormData] = useState({
+            namaGuru: 'Ahmad Faisal, S.Pd.',
+            nipGuru: '199208152019031002',
+            namaKepsek: 'Dr. Hj. Endang Sulastri, M.Pd.',
+            nipKepsek: '197504102001122001',
+            namaSekolah: 'SMK Negeri Cendekia Mulia',
+            kelas: 'XI / Fase F',
+            semester: 'Ganjil',
+            tahunPelajaran: '2026/2027',
+            jenjang: 'SMK',
+            jenisPerangkat: 'Modul Ajar / RPP',
+            bidangKeahlian: 'Teknologi Informasi',
+            programKeahlian: 'Pengembangan Perangkat Lunak dan Gim (PPLG)',
+            konsentrasiKeahlian: 'Rekayasa Perangkat Lunak (RPL)',
+            kategoriSiswaSLB: 'A (Tunanetra)',
+            mataPelajaran: 'Rekayasa Perangkat Lunak (RPL)',
+            topik: 'Penerapan Konsep Dasar Kecerdasan Buatan (AI Tools) dalam Pemrograman Web',
+            karakteristikMurid: 'Sebagian besar murid bergaya belajar visual dan senang aktivitas praktik. 3 murid membutuhkan bimbingan khusus.'
+          });
+
+          const [isGenerating, setIsGenerating] = useState(false);
+          const [aiData, setAiData] = useState(null);
+          const documentRef = useRef(null);
+
+          // Default accounts initializer
+          useEffect(() => {
+            const users = JSON.parse(localStorage.getItem('genguru_user_accounts')) || {};
+            // Set default admin credentials if not existing
+            if (!users['admin']) {
+              users['admin'] = 'genguru2027';
+              localStorage.setItem('genguru_user_accounts', JSON.stringify(users));
+            }
+          }, []);
+
+          // Authentication Actions
+          const handleLogin = (e) => {
+            e.preventDefault();
+            setLoginError('');
+            const users = JSON.parse(localStorage.getItem('genguru_user_accounts')) || {};
+            
+            if (users[authUsername] && users[authUsername] === authPassword) {
+              localStorage.setItem('genguru_is_logged_in', 'true');
+              setIsLoggedIn(true);
+            } else {
+              setLoginError('Nama pengguna atau kata sandi tidak valid.');
+            }
+          };
+
+          const handleRegister = (e) => {
+            e.preventDefault();
+            setLoginError('');
+            setRegisterSuccess('');
+
+            if (!authUsername || !authPassword) {
+              setLoginError('Harap isi semua kolom pendaftaran.');
+              return;
+            }
+
+            const users = JSON.parse(localStorage.getItem('genguru_user_accounts')) || {};
+            if (users[authUsername]) {
+              setLoginError('Nama pengguna sudah terdaftar.');
+              return;
+            }
+
+            users[authUsername] = authPassword;
+            localStorage.setItem('genguru_user_accounts', JSON.stringify(users));
+            setRegisterSuccess('Akun berhasil didaftarkan! Silakan masuk.');
+            setIsRegistering(false);
+            setAuthPassword('');
+          };
+
+          const handleLogout = () => {
+            localStorage.setItem('genguru_is_logged_in', 'false');
+            setIsLoggedIn(false);
+            setAuthUsername('');
+            setAuthPassword('');
+            setAiData(null);
+          };
+
+          const handleInputChange = (e) => {
+            const { name, value } = e.target;
+            setFormData(prev => ({ ...prev, [name]: value }));
+          };
+
+          useEffect(() => {
+            if (formData.jenjang === 'SMK') {
+              const bidang = Object.keys(SMK_DATABASE)[0];
+              const program = Object.keys(SMK_DATABASE[bidang])[0];
+              const konsentrasi = SMK_DATABASE[bidang][program][0];
+              setFormData(prev => ({
+                ...prev,
+                bidangKeahlian: bidang,
+                programKeahlian: program,
+                konsentrasiKeahlian: konsentrasi,
+                mataPelajaran: konsentrasi
+              }));
+            } else {
+              const defaultMapel = MAPEL_DB[formData.jenjang]?.[0] || '';
+              setFormData(prev => ({ ...prev, mataPelajaran: defaultMapel }));
+            }
+          }, [formData.jenjang]);
+
+          useEffect(() => {
+            if (formData.jenjang === 'SMK') {
+              const programList = Object.keys(SMK_DATABASE[formData.bidangKeahlian] || {});
+              const targetProgram = programList[0] || '';
+              const konsentrasiList = SMK_DATABASE[formData.bidangKeahlian]?.[targetProgram] || [];
+              const targetKonsentrasi = konsentrasiList[0] || '';
+              setFormData(prev => ({
+                ...prev,
+                programKeahlian: targetProgram,
+                konsentrasiKeahlian: targetKonsentrasi,
+                mataPelajaran: targetKonsentrasi
+              }));
+            }
+          }, [formData.bidangKeahlian]);
+
+          useEffect(() => {
+            if (formData.jenjang === 'SMK') {
+              const konsentrasiList = SMK_DATABASE[formData.bidangKeahlian]?.[formData.programKeahlian] || [];
+              const targetKonsentrasi = konsentrasiList[0] || '';
+              setFormData(prev => ({
+                ...prev,
+                konsentrasiKeahlian: targetKonsentrasi,
+                mataPelajaran: targetKonsentrasi
+              }));
+            }
+          }, [formData.programKeahlian]);
+
+          // --- Data falling generation ---
+          const generate30Questions = (topic, typeOfInstrument) => {
+            const questions = [];
+            const bloomTaxonomy = ['C1 - Mengingat', 'C2 - Memahami', 'C3 - Menerapkan', 'C4 - Menganalisis', 'C5 - Mengevaluasi', 'C6 - Berkreasi'];
+            
+            const stems = [
+              "Bagaimana langkah pertama yang paling tepat dilakukan dalam menerapkan {topic}?",
+              "Manakah dari pilihan di bawah ini yang merupakan komponen esensial dari {topic}?",
+              "Ketika dihadapkan pada kendala operasional dalam {topic}, langkah korektif apa yang perlu diprioritaskan?",
+              "Apa dampak positif jangka panjang yang dihasilkan dari pemanfaatan teknologi berbasis {topic}?",
+              "Dalam konteks analisis efisiensi, bagaimana cara mengevaluasi performa {topic} secara berkala?",
+              "Jika sebuah instansi ingin mengoptimalkan sistem {topic}, parameter utama apa saja yang wajib dimodifikasi?",
+              "Bagaimana keterkaitan fungsional antara konsep dasar {topic} dengan tantangan di era digital?",
+              "Teori pendukung manakah yang paling relevan untuk diintegrasikan dalam struktur {topic}?",
+              "Skenario pengujian manakah yang memberikan data akurasi tertinggi untuk model {topic}?",
+              "Bagaimana cara mengidentifikasi anomali atau kesalahan prosedural pada pelaksanaan {topic}?"
+            ];
+
+            const optionsTemplate = [
+              ["A. Menyusun perencanaan teoritis yang matang dan teruji", "B. Melakukan uji coba lapangan berskala mikro secara berkala", "C. Mematikan seluruh sistem untuk mendiagnosis kerusakan fisik", "D. Mengabaikan variabel sekunder dan fokus pada hasil instan", "E. Memodifikasi kerangka kerja inti tanpa analisis risiko mendalam"],
+              ["A. Dokumentasi arsitektur sistem yang diintegrasikan secara komparatif", "B. Kecepatan transfer data nirkabel tanpa enkripsi keamanan", "C. Kapasitas penyimpanan cadangan eksternal konvensional", "D. Pengurangan alokasi anggaran sumber daya manusia ahli", "E. Penggunaan antarmuka statis satu arah tanpa interaksi aktif"],
+              ["A. Menganalisis log galat sistem dan menentukan modul penyebab malfungsi", "B. Mengganti seluruh perangkat keras utama dengan model terbaru", "C. Menunggu pembaruan sistem otomatis dari vendor pihak ketiga", "D. Melakukan reset total tanpa melakukan pencadangan basis data", "E. Mengalihkan alur kerja secara manual selamanya tanpa perbaikan"],
+              ["A. Meningkatkan akurasi analisis dan mempercepat waktu eksekusi", "B. Mempermudah manipulasi data oleh pihak luar yang tidak sah", "C. Meminimalkan keterlibatan kolaborasi antardivisi kerja", "D. Menambah kompleksitas prosedur birokrasi operasional", "E. Mengurangi kreativitas alami pengguna akibat otomasi berlebih"],
+              ["A. Membandingkan metrik output nyata dengan standar operasional baku", "B. Mengukur tingkat kepuasan subjektif tanpa kuesioner terstandar", "C. Mengasumsikan performa selalu stabil selama tidak ada keluhan resmi", "D. Menghitung jumlah pengguna aktif tanpa mempedulikan fungsionalitas", "E. Mengabaikan laporan pemeliharaan bulanan demi efisiensi biaya"]
+            ];
+
+            for (let i = 1; i <= 30; i++) {
+              const bIdx = (i - 1) % bloomTaxonomy.length;
+              const stemTemplate = stems[(i - 1) % stems.length];
+              const questionText = stemTemplate.replace('{topic}', topic);
+              
+              const optIdx = (i - 1) % optionsTemplate.length;
+              const correctKeys = ['A', 'B', 'C', 'D', 'E'];
+              const correctKey = correctKeys[(i + 2) % 5];
+
+              if (typeOfInstrument === 'kisi-kisi') {
+                questions.push([
+                  `${i}`,
+                  `Siswa mampu menganalisis permasalahan ${topic} tingkat tinggi (${bloomTaxonomy[bIdx]})`,
+                  `${bloomTaxonomy[bIdx]}`,
+                  `Pertanyaan ${i}: ${questionText}\n\n${optionsTemplate[optIdx].join('\n')}`,
+                  correctKey
+                ]);
+              } else {
+                questions.push([
+                  `${i}`,
+                  `${topic} - Bahasan Sub-Bab ${Math.ceil(i/5)}`,
+                  `Butir Soal ${i}: ${questionText}`,
+                  optionsTemplate[optIdx].join('\n'),
+                  `Kunci Jawaban: ${correctKey} (Penjelasan logis terlampir dalam kunci)`
+                ]);
+              }
+            }
+            return questions;
+          };
+
+          const getDynamicFallbackData = (data) => {
+            const { jenisPerangkat, topik, mataPelajaran, kelas } = data;
+            const defaultData = {
+              judulDokumen: `${jenisPerangkat.toUpperCase()}`,
+              pendahuluan: `Instrumen ini dirancang secara khusus untuk mendukung pencapaian Pembelajaran Mendalam (Deep Learning) pada topik "${topik}".`,
+              catatanTambahan: "Disusun dengan pendekatan Mindful, Meaningful, dan Joyful sesuai arah kebijakan nasional terbaru."
+            };
+
+            if (jenisPerangkat === 'Modul Ajar / RPP') {
+              return {
+                ...defaultData,
+                pesertaDidik: `Peserta didik kelas ${kelas} diidentifikasi memiliki karakteristik kesiapan belajar heterogen dengan dominansi gaya belajar visual-kinestetik. 3 murid membutuhkan asimilasi instruksi berulang agar dapat memproses materi dengan matang sesuai dengan kemandirian berpikir mereka.`,
+                materiPelajaran: `Pembahasan teoretis dan aplikatif mengenai "${topik}" dalam kaitannya dengan kebutuhan adaptasi industri masa kini, pemanfaatan alat bantu digital, dan pemikiran komputasional tingkat tinggi.`,
+                dimensiProfil: ["DPL3", "DPL4", "DPL5", "DPL6"],
+                capaianPembelajaran: `Murid mampu menalar, menguji, memformulasikan solusi praktis, serta merekonstruksi tata kerja teoretis terkait materi ${topik} melalui unjuk kerja kontekstual secara mandiri.`,
+                lintasDisiplin: "Bahasa Indonesia (Komunikasi Teknis tertulis dan lisan) & Matematika Terapan / Logika Algoritma.",
+                tujuanPembelajaran: `Melalui pembelajaran aktif, murid dapat mendesain purwarupa sistemis, menganalisis struktur kerja, atau merencanakan analisis sistematis tentang ${topik} secara mandiri, bernalar kritis, dan inovatif.`,
+                topikPembelajaran: topik,
+                praktikPedagogis: "Problem-Based Learning terintegrasi dengan model Pembelajaran Mendalam (Deep Learning) berkesadaran penuh.",
+                kemitraanPembelajaran: "Sinergi dengan Dunia Usaha/Dunia Industri (DUDI), praktisi ahli tamu, dan asosiasi profesi nasional.",
+                lingkunganPembelajaran: "Ruang kelas/laboratorium kolaboratif dengan akses internet berkecepatan tinggi, nyaman, dan ramah disabilitas.",
+                pemanfaatanDigital: "Simulasi virtual interaktif, platform kolaborasi asinkronus, serta asisten cerdas berkemampuan AI.",
+                awal: "Apersepsi menggunakan video studi kasus riil kegagalan operasional di lapangan, diikuti latihan pernapasan kesadaran penuh (mindfulness) selama 3 menit untuk memfokuskan mental, serta penyampaian target kebermanfaatan jangka panjang.",
+                intiMemahami: "Eksplorasi mandiri melalui modul ajar multimedia interaktif. Murid menganalisis esensi konsep dasar secara berpasangan lalu merumuskan mind-map komparatif.",
+                intiMengaplikasi: "Tantangan proyek kolaboratif berbasis masalah nyata. Kelompok berdiskusi memecahkan studi kasus kegagalan prosedur sistemis, menerapkan teori untuk menyusun draf usulan solusi teknis.",
+                intiMerefleksi: "Presentasi interaktif antarkelompok dengan metode gallery walk. Guru memberikan umpan balik korektif yang bermakna dan apresiasi emosional yang meningkatkan rasa percaya diri siswa.",
+                penutup: "Refleksi pribadi secara tertulis, penarikan kesimpulan kolektif, pemberian apresiasi emosional, pengisian kuesioner kepuasan belajar, dan doa penutup bersama.",
+                awalAsesmen: "Tanya jawab lisan diagnostik interaktif / kuis kilat menggunakan aplikasi digital interaktif.",
+                prosesAsesmen: "Observasi rubrik unjuk kerja, kepemimpinan tim, keaktifan kolaborasi kelompok, dan lembar observasi sikap sosial.",
+                akhirAsesmen: "Hasil karya proyek inovatif tertulis, portofolio digital kelompok, dan tes sumatif pemahaman materi teoretis."
+              };
+            }
+
+            if (jenisPerangkat === 'Tujuan Pembelajaran (TP)') {
+              return {
+                ...defaultData,
+                tabelHeader: ["No", "Elemen / Kompetensi Kurikulum", "Materi Utama", "Rumusan Tujuan Pembelajaran (TP) Komprehensif", "Alur Kompetensi Pokok"],
+                tabelRows: [
+                  ["1", "Analisis Konseptual", topik, `Murid secara kritis mampu menguraikan definisi, struktur kerja, dan prinsip utama dari ${topik} dengan bahasa sendiri secara mandiri.`, "Mengidentifikasi -> Menelaah"],
+                  ["2", "Penerapan Praktis", topik, `Murid mampu merancang skenario simulasi dan mengimplementasikan konsep ${topik} dalam lingkungan simulasi kerja nyata.`, "Merancang -> Mengoperasikan"],
+                  ["3", "Evaluasi Metakognitif", topik, `Murid mampu mengidentifikasi kesalahan teknis, mengevaluasi efisiensi proses, dan merekomendasikan solusi optimal pada ${topik}.`, "Menguji -> Merekonstruksi"],
+                  ["4", "Inovasi Proyek", topik, `Murid secara kreatif mampu mengembangkan purwarupa mutakhir yang mengintegrasikan sistem ${topik} dengan kebutuhan digital masa depan.`, "Mendesain -> Berkreasi"],
+                  ["5", "Diseminasi Komparatif", topik, `Murid mampu menyajikan laporan analisis komparatif performansi sistem ${topik} di hadapan publik dengan artikulasi profesional.`, "Menyusun -> Mempresentasikan"],
+                  ["6", "Kolaborasi Lintas Sistem", topik, `Murid mampu menyelaraskan fungsionalitas ${topik} dengan subsistem penunjang lainnya dalam proyek berskala besar secara sinergis.`, "Mengintegrasikan -> Mengoordinasikan"],
+                  ["7", "Asimilasi Etika Profesi", topik, `Murid mampu menerapkan regulasi keselamatan kerja dan etika profesi saat melakukan troubleshooting pada sistem ${topik}.`, "Menerapkan -> Menjaga Standardisasi"]
+                ]
+              };
+            }
+
+            if (jenisPerangkat === 'Alur Tujuan Pembelajaran (ATP)') {
+              return {
+                ...defaultData,
+                tabelHeader: ["Fase Tahapan", "Tujuan Pembelajaran (TP) Terpilih", "Alokasi Waktu", "Materi Esensial", "Profil Lulusan (DPL)", "Asesmen Rujukan"],
+                tabelRows: [
+                  ["Tahap 1 (Konseptual)", `Memahami, mendeskripsikan, dan memetakan komponen utama dari ${topik}.`, "4 JP", `Dasar-dasar Sistem ${topik}`, "Penalaran Kritis", "Tes Lisan Diagnostik"],
+                  ["Tahap 2 (Implementasi)", `Menjalankan uji coba praktis dan memecahkan tantangan operasional pada materi ${topik}.`, "6 JP", `Aktivitas Lab Mandiri ${topik}`, "Kreativitas & Kolaborasi", "Rubrik Kinerja Kelompok"],
+                  ["Tahap 3 (Evaluasi)", `Mengevaluasi hasil unjuk kerja proyek kelompok bertema ${topik} dan membuat laporan ilmiah sederhana.`, "4 JP", `Diseminasi & Refleksi Proyek`, "Komunikasi", "Penilaian Portofolio Karya"],
+                  ["Tahap 4 (Inovasi)", `Merancang purwarupa peningkatan efisiensi operasional sistem ${topik} berbasis automasi pintar.`, "6 JP", `Rekayasa Sistem & Automasi`, "Kemandirian", "Penilaian Unjuk Kerja Proyek"],
+                  ["Tahap 5 (Optimalisasi)", `Melakukan debugging mendalam pada kegagalan fungsionalitas sistem ${topik} di lingkungan terbatas.`, "4 JP", `Troubleshooting & Standardisasi`, "Penalaran Kritis", "Tes Sumatif Praktik"],
+                  ["Tahap 6 (Diseminasi)", `Mempublikasikan hasil riset modifikasi sistem ${topik} melalui media poster digital atau jurnal sekolah.`, "4 JP", `Komunikasi Publik & Presentasi`, "Komunikasi", "Rubrik Review Rekan Sebaya (Peer)"]
+                ]
+              };
+            }
+
+            if (jenisPerangkat === 'Kriteria Ketercapaian (KKTP)') {
+              return {
+                ...defaultData,
+                tabelHeader: ["Indikator Aspek Evaluasi", "Baru Berkembang (0-60)", "Layak (61-80)", "Cakap (81-100)", "Mahir (101-120)"],
+                tabelRows: [
+                  [`Pemahaman Teori ${topik}`, "Belum mampu menerangkan konsep paling dasar, pasif, memerlukan asistensi total.", "Dapat mendefinisikan teori secara lisan namun masih membutuhkan petunjuk visual.", "Mampu mengaitkan korelasi materi secara mendalam dengan studi kasus riil industri.", "Mampu memformulasikan hipotesis teoritis baru secara mandiri tanpa arahan."],
+                  [`Keterampilan Praktis ${topik}`, "Mengalami kesulitan memulai instruksi kerja mandiri meskipun telah dibimbing berulang.", "Mampu menuntaskan instruksi praktik dengan panduan template standar secara kaku.", "Sangat mahir memodifikasi, berkreasi, dan menuntaskan proyek tanpa instruksi tambahan.", "Mampu mengajari rekan sebaya (tutor) dan memodifikasi alur kerja menjadi lebih efisien."],
+                  [`Sikap Kerja & Refleksi`, "Pasif, jarang berkomunikasi, cemas, dan membutuhkan supervisi penuh dari guru.", "Bekerja sama dengan sangat baik dalam merampungkan tugas kelompok.", "Menunjukkan inisiatif tinggi, memimpin dinamika kelompok, dan mandiri menilai diri.", "Membawa energi positif ke tim, menjadi mediator konflik, dan merefleksikan nilai-nilai moral."],
+                  [`Analisis Pemecahan Masalah`, "Kesulitan melacak letak galat sistem teoretis paling sederhana.", "Mampu melacak galat setelah ditunjukkan area kesalahan oleh instruktur.", "Secara mandiri mampu melacak galat menggunakan instrumen uji formal secara runtun.", "Mengembangkan algoritma diagnostik mandiri untuk mempercepat proses pelacakan galat."]
+                ]
+              };
+            }
+
+            if (jenisPerangkat === 'Asesmen Diagnostik') {
+              return {
+                ...defaultData,
+                tabelHeader: ["Aspek Diagnosis Mandiri", "Skenario Pertanyaan Pemantik / Stimulus Kelas", "Rentang Kategori Respon Murid", "Tindak Lanjut Pedagogis Guru"],
+                tabelRows: [
+                  ["Kesiapan Kognitif", `Sebutkan satu hal yang paling membuatmu tertarik saat mendengar kata ${topik}?`, "Sangat Menguasai / Mengetahui Sebagian / Belum Tahu", "Membagi kelompok belajar kolaboratif berbasis tutor sebaya."],
+                  ["Kecenderungan Gaya Belajar", "Metode belajar seperti apa yang paling membantumu memahami hal rumit dengan cepat?", "Visual (Diagram) / Auditori (Cerita) / Kinestetik (Praktik)", "Menyediakan kombinasi bahan ajar multimedia dan simulasi fisik."],
+                  ["Kondisi Sosial-Emosional", "Sebutkan satu kata yang mewakili perasaanmu hari ini sebelum memulai pembelajaran di kelas?", "Sangat Positif / Netral / Memerlukan Motivasi Tambahan", "Penerapan pernapasan kesadaran penuh (mindfulness) selama 3 menit."],
+                  ["Pengalaman Praktis Sebelumnya", "Apakah kamu pernah melihat secara langsung penerapan sistem atau konsep serupa di kehidupan sehari-hari?", "Sering Melihat / Pernah Sekali / Sama Sekali Belum Pernah", "Menyusun jembatan materi berbasis video dokumenter kasus riil."],
+                  ["Ketersediaan Akses Teknologi", "Perangkat apa saja yang paling sering kamu gunakan untuk mencari sumber informasi baru?", "Laptop Pribadi / Ponsel Pintar / Fasilitas Sekolah Saja", "Menyeimbangkan tugas digital mandiri dengan aktivitas kerja fisik di laboratorium."]
+                ]
+              };
+            }
+
+            if (jenisPerangkat === 'Kisi-kisi & Soal (30 Butir)') {
+              return {
+                ...defaultData,
+                tabelHeader: ["No", "Indikator Capaian", "Level Kognitif", "Teks Pertanyaan & Pilihan Jawaban (A-E)", "Kunci"],
+                tabelRows: generate30Questions(topik, 'kisi-kisi')
+              };
+            }
+
+            if (jenisPerangkat === 'Bank Soal (30 Butir)') {
+              return {
+                ...defaultData,
+                tabelHeader: ["No Soal", "Domain Bahasan", "Pertanyaan Pilihan Ganda", "Pilihan Opsi (A-E)", "Kunci & Keterangan"],
+                tabelRows: generate30Questions(topik, 'bank-soal')
+              };
+            }
+
+            if (jenisPerangkat === 'Rubrik Penilaian') {
+              return {
+                ...defaultData,
+                tabelHeader: ["Kriteria Kinerja", "Sangat Baik (Skor 4)", "Baik (Skor 3)", "Cukup (Skor 2)", "Perlu Bimbingan (Skor 1)"],
+                tabelRows: [
+                  ["Kreativitas Solusi", "Menghasilkan karya orisinal, estetis, efisien, dan bernilai guna tinggi bagi industri.", "Hasil karya rapi namun masih dominan memodifikasi contoh yang ada.", "Karya memenuhi kriteria minimal namun kurang variasi inovasi.", "Karya tidak tuntas, berantakan, dan membutuhkan asistensi penuh dari guru."],
+                  ["Kerjasama Kelompok", "Memimpin koordinasi tim, tanggap berbagi peran secara adil, dan solutif.", "Bekerja sama dengan sangat baik dalam merampungkan tugas kelompok.", "Berpartisipasi pasif hanya jika ditunjuk oleh rekan satu tim.", "Tidak mau terlibat dalam diskusi kelompok dan acuh terhadap target."],
+                  ["Komunikasi Presentasi", "Penyampaian sistematis, artikulasi vokal jelas, percaya diri, interaktif, dan runtun.", "Presentasi runtun menggunakan media presentasi visual yang mendukung.", "Membaca teks presentasi tanpa membangun kontak mata dengan audiens.", "Kurang persiapan presentasi, cemas berlebih, dan tidak menguasai materi."],
+                  ["Ketepatan Teknis", "Sistem bekerja 100% presisi sesuai spesifikasi teknis tanpa kesalahan.", "Sistem bekerja dengan baik namun ada sedikit keterlambatan respon.", "Sistem dapat beroperasi sebagian besar namun sering mengalami galat.", "Sistem tidak dapat berfungsi sama sekali saat diuji coba."]
+                ]
+              };
+            }
+
+            if (jenisPerangkat === 'Lembar Kerja Peserta Didik (LKPD)') {
+              return {
+                ...defaultData,
+                tabelHeader: ["Tahapan Kegiatan", "Aktivitas Instruksi Eksplorasi Siswa (Detail & Komprehensif)", "Output Kerja yang Diharapkan (Lembar Portofolio)"],
+                tabelRows: [
+                  ["1. Mindful Opening", `Posisikan tubuh tegak namun rileks. Tutup mata Anda selama 2 menit. Fokuskan pikiran pada bagaimana materi "${topik}" mempermudah aktivitas kerja manusia modern secara nyata.`, "Siswa menuliskan 1 kalimat afirmasi kesiapan belajar pribadi."],
+                  ["2. Analisis Konseptual", `Lakukan penelusuran pustaka digital bersama rekan kelompok Anda. Identifikasi 3 pilar utama penyusun konsep "${topik}" serta jelaskan cara kerjanya secara ilmiah.`, "Bagan diagram alir analisis komparatif dalam kertas plano."],
+                  ["3. Tantangan Kreatif Industri", `Selesaikan studi kasus yang diberikan: 'Sebuah perusahaan manufaktur mengalami kendala pada efisiensi ${topik}'. Rancanglah alternatif solusi pemecahan masalah secara komprehensif.`, "Dokumen draf usulan solusi teknologi berbasis industri nyata."],
+                  ["4. Refleksi Makna Personal", "Tuliskan refleksi jujur mengenai hal baru apa yang paling mengubah cara pandang Anda hari ini setelah menyelesaikan diskusi kelompok.", "Lembar kuesioner evaluasi diri mandiri siswa."],
+                  ["5. Pengujian Mandiri Lapangan", "Lakukan wawancara singkat atau observasi digital tentang kegagalan fungsional yang biasa dialami sistem ini.", "Dokumentasi foto dan draf evaluasi analisis lapangan."],
+                  ["6. Peer Review Session", "Saling tukar lembar kerja antar kelompok untuk mendapatkan masukan kritis objektif dari rekan kelas.", "Lembar checklist perbaikan draf dari kelompok penilai."]
+                ],
+                catatanTambahan: "LKPD ini didesain secara khusus untuk mendorong nalar kritis, kemandirian siswa, dan kompetensi kolaborasi sosial."
+              };
+            }
+
+            if (jenisPerangkat === 'Media Ajar / PPT Outline') {
+              return {
+                ...defaultData,
+                tabelHeader: ["Slide", "Judul & Topik Halaman Slide", "Visual Pendukung / Desain Slide", "Catatan Penjelasan & Narasi Guru"],
+                tabelRows: [
+                  ["Slide 1", "Pintu Masuk Pembelajaran & Pengenalan Diri", "Desain minimalis modern dengan palet warna gradasi pastel yang dinamis.", "Menyapa siswa dengan antusias, melakukan presensi emosional, dan menyampaikan tujuan pembelajaran."],
+                  ["Slide 2", "Studi Kasus Pemantik (Triger)", "Gambar visual komparatif kegagalan implementasi teknologi konvensional.", "Memancing daya pikir kritis siswa melalui pertanyaan pemantik interaktif."],
+                  ["Slide 3", `Eksplorasi Konsep Inti: ${topik}`, "Diagram interaktif alur kerja sistem konseptual.", "Menjelaskan esensi teori dengan metafora yang dekat dengan kehidupan sehari-hari siswa."],
+                  ["Slide 4", "Instruksi Proyek Kolaboratif", "Tabel pembagian kelompok, batas waktu, dan tautan referensi digital.", "Membagi kelas menjadi beberapa kelompok heterogen dan menjelaskan rubrik penilaian."],
+                  ["Slide 5", "Refleksi & Apresiasi", "Ikon bintang bercahaya dengan kutipan motivasi inspiratif.", "Mengonfirmasi pemahaman siswa, berdoa bersama, dan memberikan salam hangat penutup."],
+                  ["Slide 6", "Demonstrasi Live Simulasi", "Tampilan cuplikan antarmuka aplikasi simulasi langsung di layar.", "Memandu siswa memvisualisasikan data teoretis ke dalam aplikasi."],
+                  ["Slide 7", "Sesi Tanya Jawab Terbuka", "Ikon tanda tanya grafis yang ramah dan interaktif.", "Membuka sesi diskusi hangat untuk meluruskan miskonsepsi belajar."],
+                  ["Slide 8", "Penyerahan Tugas Mandiri", "Timeline pengerjaan proyek disertai target tanggal penyelesaian.", "Menegaskan kembali tanggung jawab pengerjaan tugas mandiri di rumah."]
+                ],
+                catatanTambahan: "Media ajar visual ini dirancang untuk mempertahankan perhatian siswa visual-auditori secara optimal."
+              };
+            }
+
+            if (jenisPerangkat === 'Program Tahunan (Prota)') {
+              return {
+                ...defaultData,
+                tabelHeader: ["No", "Semester Ganjil/Genap", "Tujuan Pembelajaran (TP) Tahunan", "Alokasi JP", "Keterangan Keterlaksanaan"],
+                tabelRows: [
+                  ["1", "Semester Ganjil", `Menguasai konsep dasar teoretis dan fungsional dari materi ${topik}.`, "12 JP", "Tuntas dilaksanakan dengan baik."],
+                  ["2", "Semester Ganjil", `Merancang dan mensimulasikan sistem terpadu berbasis ${topik}.`, "18 JP", "Tuntas menggunakan metode pembelajaran proyek kelompok."],
+                  ["3", "Semester Genap", `Melakukan pemeliharaan, evaluasi kinerja, dan debugging mandiri pada sistem ${topik}.`, "12 JP", "Disinergikan dengan program magang/kunjungan industri."],
+                  ["4", "Semester Genap", "Mengembangkan inovasi teknologi tepat guna berbasis kearifan lokal.", "18 JP", "Tuntas, hasil karya diikutsertakan dalam pameran sekolah."]
+                ]
+              };
+            }
+
+            if (jenisPerangkat === 'Program Semester (Promes)') {
+              return {
+                ...defaultData,
+                tabelHeader: ["Tujuan Pembelajaran Terpilih", "Jumlah JP", "Bulan 1", "Bulan 2", "Bulan 3", "Bulan 4", "Bulan 5", "Bulan 6"],
+                tabelRows: [
+                  [`Memahami struktur mendasar ${topik}`, "6 JP", "✓", "✓", "", "", "", ""],
+                  [`Mengaplikasikan uji coba modul praktik ${topik}`, "12 JP", "", "", "✓", "✓", "", ""],
+                  [`Presentasi hasil evaluasi karya inovatif kelompok`, "6 JP", "", "", "", "", "✓", "✓"],
+                  ["Ujian Sumatif Teori Akhir Semester", "2 JP", "", "", "", "", "", "✓"]
+                ]
+              };
+            }
+
+            if (jenisPerangkat === 'Jurnal Mengajar') {
+              const dates = [
+                "13 Juli 2026", "20 Juli 2026", "27 Juli 2026", "03 Agst 2026",
+                "10 Agst 2026", "17 Agst 2026", "24 Agst 2026", "31 Agst 2026",
+                "07 Sept 2026", "14 Sept 2026", "21 Sept 2026", "28 Sept 2026",
+                "05 Okt 2026", "12 Okt 2026", "19 Okt 2026", "26 Okt 2026",
+                "02 Nov 2026", "09 Nov 2026"
+              ];
+              const journalRows = dates.map((date, idx) => {
+                const week = idx + 1;
+                let subTopic = `Sub-Bab ${week}: Pendalaman ${topik} (Aspek ${week})`;
+                let incident = "Siswa berpartisipasi aktif dalam sesi tanya jawab.";
+                let solution = "Melanjutkan metode umpan balik langsung.";
+                let attendance = "100%";
+
+                if (week === 1) {
+                  subTopic = `Apersepsi & Orientasi Dasar ${topik}`;
+                  incident = "Beberapa siswa belum memahami keterkaitan materi dengan industri.";
+                  solution = "Menayangkan video dokumenter kerja nyata di industri.";
+                  attendance = "96%";
+                } else if (week === 3) {
+                  subTopic = `Eksplorasi Teori & Diskusi Kelompok`;
+                  incident = "Dua siswa kesulitan dalam berdiskusi kelompok karena kurang fokus.";
+                  solution = "Pendampingan individu (scaffolding) dan restrukturisasi kelompok.";
+                  attendance = "98%";
+                } else if (week === 6) {
+                  subTopic = `Praktikum Laboratorium Terkendali`;
+                  incident = "Satu perangkat uji coba mengalami kendala teknis kelistrikan.";
+                  solution = "Mengalihkan siswa ke unit cadangan dan menjadwalkan perbaikan alat.";
+                  attendance = "100%";
+                } else if (week === 9) {
+                  subTopic = `Ujian Tengah Semester / Evaluasi Formatif`;
+                  incident = "Waktu pengerjaan dirasa terlalu singkat oleh sebagian besar siswa.";
+                  solution = "Memberikan perpanjangan waktu toleransi pengumpulan tugas mandiri.";
+                  attendance = "95%";
+                } else if (week === 12) {
+                  subTopic = `Implementasi Proyek Kelompok Mandiri`;
+                  incident = "Terjadi perbedaan pendapat yang cukup tajam antar anggota kelompok.";
+                  solution = "Mediasi oleh guru melalui pendekatan win-win solution.";
+                  attendance = "100%";
+                } else if (week === 15) {
+                  subTopic = `Troubleshooting & Debugging Massal`;
+                  incident = "Banyak kelompok mengalami kendala teknis pada integrasi sistem.";
+                  solution = "Menyediakan tutorial video ringkas dan bimbingan terfokus.";
+                  attendance = "97%";
+                } else if (week === 18) {
+                  subTopic = `Presentasi Hasil Proyek & Evaluasi Akhir`;
+                  incident = "Siswa menunjukkan kepercayaan diri yang sangat tinggi saat presentasi.";
+                  solution = "Memberikan apresiasi emosional serta sertifikat mini prestasi.";
+                  attendance = "100%";
+                }
+
+                return [
+                  `Minggu ${week}`,
+                  date,
+                  subTopic,
+                  attendance,
+                  incident,
+                  solution
+                ];
+              });
+
+              return {
+                ...defaultData,
+                tabelHeader: ["Minggu Ke", "Hari / Tanggal", "Materi Pokok / Sub-Topik", "Kehadiran Siswa", "Kejadian Penting / Catatan Guru", "Tindak Lanjut Solusi Pedagogis"],
+                tabelRows: journalRows,
+                catatanTambahan: "Jurnal Mengajar ini disusun secara berkala tiap akhir sesi sebagai bukti autentik pelaksanaan proses belajar mengajar."
+              };
+            }
+
+            if (jenisPerangkat === 'Refleksi Guru & Siswa') {
+              return {
+                ...defaultData,
+                tabelHeader: ["Sasaran Evaluasi Reflektif", "Butir Pertanyaan Panduan Refleksi Kelas", "Rencana Strategi Tindak Lanjut Guru"],
+                tabelRows: [
+                  ["Refleksi Guru Pengampu", "Apakah strategi pembelajaran berdiferensiasi yang diimplementasikan telah memfasilitasi kebutuhan semua siswa secara adil?", "Merancang media ajar pendukung berbasis audio-visual tambahan."],
+                  ["Refleksi Peserta Didik", "Bagian mana dari petualangan belajar hari ini yang menurutmu paling menantang dan memicu rasa penasaran?", "Menambah durasi praktikum mandiri di ruang laboratorium komputer."],
+                  ["Evaluasi Relevansi Kurikulum", `Apakah tingkat kesulitan pengenalan materi ${topik} sudah sesuai dengan kapasitas Fase belajar siswa?`, "Mempertahankan kedalaman muatan materi dan memperluas aplikasi industri."],
+                  ["Interaksi Sosial Kelas", "Bagaimana tingkat keharmonisan kolaborasi yang terbangun antar murid di dalam kelompok?", "Melakukan dinamika kelompok pencair suasana (ice breaking) sebelum sesi inti."],
+                  ["Refleksi Efisiensi Waktu", "Apakah alokasi waktu yang dirancang untuk sesi praktikum sudah berjalan secara efisien?", "Mengatur pembagian tugas tertulis di luar jam kelas (asinkronus)."]
+                ]
+              };
+            }
+
+            return defaultData;
+          };
+
+          const generateDocument = () => {
+            setIsGenerating(true);
+            setAiData(null);
+            setTimeout(() => {
+              setAiData(getDynamicFallbackData(formData));
+              setIsGenerating(false);
+            }, 1200);
+          };
+
+          const exportToWord = () => {
+            if (!documentRef.current) return;
+            const header = `
+              <html xmlns:o='urn:schemas-microsoft-com:office:office' xmlns:w='urn:schemas-microsoft-com:office:word' xmlns='http://www.w3.org/TR/REC-html40'>
+              <head><meta charset='utf-8'><title>Gen Guru Perangkat Ajar</title>
+              <style>
+                @page WordSection1 { size: 21.0cm 29.7cm; margin: 2.0cm 2.0cm 2.0cm 2.0cm; }
+                div.WordSection1 { page: WordSection1; font-family: 'Arial', sans-serif; }
+                table { border-collapse: collapse; width: 100%; margin-bottom: 20px; }
+                td, th { border: 1px solid #000; padding: 10px; vertical-align: top; font-size: 10pt; }
+                .blue-header { background-color: #0a588c; color: white; font-weight: bold; text-align: center; }
+              </style></head>
+              <body><div class='WordSection1'>${documentRef.current.innerHTML}</div></body></html>`;
+            const source = 'data:application/vnd.ms-word;charset=utf-8,' + encodeURIComponent(header);
+            const fileDownload = document.createElement("a");
+            fileDownload.href = source;
+            fileDownload.download = `GenGuru_${formData.jenisPerangkat.replace(/\s+/g, '_')}.doc`;
+            fileDownload.click();
+          };
+
+          // --- Conditional Render: Login Screen VS App Dashboard ---
+          if (!isLoggedIn) {
+            return (
+              <div className="min-h-screen flex items-center justify-center p-6 bg-gradient-to-tr from-rose-400 via-purple-600 to-indigo-700 animate-pulse relative overflow-hidden">
+                <div className="absolute inset-0 bg-[radial-gradient(circle_at_top_right,rgba(255,255,255,0.15),transparent)] pointer-events-none"></div>
+                
+                <div className="bg-white/80 backdrop-blur-xl rounded-[2.5rem] border border-white/40 p-10 max-w-md w-full shadow-2xl relative z-10">
+                  <div className="flex flex-col items-center mb-8">
+                    <div className="bg-gradient-to-tr from-rose-500 via-purple-600 to-indigo-600 p-4 rounded-3xl shadow-xl animate-bounce-slow mb-4">
+                      <SvgIcon name="sparkles" className="text-white w-8 h-8" />
+                    </div>
+                    <h1 className="text-3xl font-black bg-gradient-to-r from-rose-600 via-purple-600 to-indigo-600 bg-clip-text text-transparent tracking-tighter">Gen Guru</h1>
+                    <p className="text-[10px] font-bold text-slate-500 uppercase tracking-widest mt-1">Sistem Perangkat Ajar Nasional Terintegrasi</p>
+                  </div>
+
+                  <h2 className="text-xl font-extrabold text-slate-800 text-center mb-6">
+                    {isRegistering ? 'Daftar Akun Baru' : 'Masuk ke Sistem'}
+                  </h2>
+
+                  {loginError && (
+                    <div className="p-3 bg-red-50 border border-red-200 text-red-600 text-xs font-semibold rounded-2xl mb-4 text-center">
+                      {loginError}
+                    </div>
+                  )}
+
+                  {registerSuccess && (
+                    <div className="p-3 bg-emerald-50 border border-emerald-200 text-emerald-600 text-xs font-semibold rounded-2xl mb-4 text-center">
+                      {registerSuccess}
+                    </div>
+                  )}
+
+                  <form onSubmit={isRegistering ? handleRegister : handleLogin} className="space-y-4">
+                    <div>
+                      <label className="block text-slate-600 text-xs font-bold mb-1 ml-1">Nama Pengguna</label>
+                      <div className="relative">
+                        <span className="absolute inset-y-0 left-0 flex items-center pl-3 text-slate-400">
+                          <SvgIcon name="user" className="w-5 h-5" />
+                        </span>
+                        <input 
+                          type="text" 
+                          required
+                          value={authUsername}
+                          onChange={(e) => setAuthUsername(e.target.value.toLowerCase().replace(/\s+/g, ''))}
+                          className="w-full bg-white/70 border border-slate-200 rounded-2xl py-3 pl-11 pr-4 outline-none focus:ring-2 focus:ring-purple-400 text-sm font-semibold text-slate-700" 
+                          placeholder="Masukkan username" 
+                        />
+                      </div>
+                    </div>
+
+                    <div>
+                      <label className="block text-slate-600 text-xs font-bold mb-1 ml-1">Kata Sandi</label>
+                      <div className="relative">
+                        <span className="absolute inset-y-0 left-0 flex items-center pl-3 text-slate-400">
+                          <SvgIcon name="lock" className="w-5 h-5" />
+                        </span>
+                        <input 
+                          type="password" 
+                          required
+                          value={authPassword}
+                          onChange={(e) => setAuthPassword(e.target.value)}
+                          className="w-full bg-white/70 border border-slate-200 rounded-2xl py-3 pl-11 pr-4 outline-none focus:ring-2 focus:ring-purple-400 text-sm font-semibold text-slate-700" 
+                          placeholder="Masukkan password" 
+                        />
+                      </div>
+                    </div>
+
+                    <button 
+                      type="submit" 
+                      className="w-full py-4 bg-gradient-to-r from-rose-500 via-purple-600 to-indigo-600 hover:brightness-110 active:scale-95 text-white font-bold rounded-2xl shadow-lg shadow-purple-200 transition-all text-sm mt-6"
+                    >
+                      {isRegistering ? 'DAFTAR SEKARANG' : 'MASUK SEKARANG'}
+                    </button>
+                  </form>
+
+                  <div className="mt-6 text-center">
+                    <button 
+                      type="button"
+                      onClick={() => {
+                        setIsRegistering(!isRegistering);
+                        setLoginError('');
+                        setRegisterSuccess('');
+                        setAuthUsername('');
+                        setAuthPassword('');
+                      }}
+                      className="text-xs text-purple-600 font-extrabold hover:underline"
+                    >
+                      {isRegistering ? 'Sudah punya akun? Masuk disini' : 'Belum punya akun? Daftar disini'}
+                    </button>
+                  </div>
+
+                </div>
+              </div>
+            );
+          }
+
+          return (
+            <div className="pb-12 antialiased relative min-h-screen">
+              
+              {/* Top Navbar */}
+              <header className="bg-white/85 border-b border-white/50 sticky top-0 z-50 shadow-xl backdrop-blur-xl">
+                <div className="max-w-7xl mx-auto px-6 py-4 flex flex-col md:flex-row items-center justify-between gap-4">
+                  <div className="flex items-center gap-4">
+                    <div className="bg-gradient-to-tr from-rose-500 via-purple-600 to-indigo-600 p-3 rounded-2xl shadow-2xl animate-bounce-slow">
+                      <SvgIcon name="sparkles" className="text-white w-7 h-7" />
+                    </div>
+                    <div>
+                      <h1 className="text-3xl font-black bg-gradient-to-r from-rose-600 via-purple-600 to-indigo-600 bg-clip-text text-transparent tracking-tighter">Gen Guru</h1>
+                      <p className="text-[10px] font-bold text-slate-500 uppercase tracking-widest">Sistem Perangkat Ajar Nasional Terintegrasi</p>
+                    </div>
+                  </div>
+                  
+                  <div className="flex items-center gap-3">
+                    <button 
+                      onClick={exportToWord} 
+                      disabled={!aiData}
+                      className={`px-6 py-3 bg-gradient-to-r from-emerald-500 via-teal-500 to-cyan-500 hover:scale-105 text-white text-xs font-black rounded-2xl shadow-xl transition-all flex items-center gap-2 ${!aiData ? 'opacity-50 cursor-not-allowed' : ''}`}
+                    >
+                      <SvgIcon name="download" className="w-4 h-4 animate-bounce" /> EXPORT WORD (A4)
+                    </button>
+
+                    <button 
+                      onClick={handleLogout} 
+                      className="px-5 py-3 bg-red-50 hover:bg-red-100 text-red-600 text-xs font-black rounded-2xl border border-red-200 transition-all flex items-center gap-2"
+                    >
+                      <SvgIcon name="logout" className="w-4 h-4" /> KELUAR
+                    </button>
+                  </div>
+                </div>
+              </header>
+
+              {/* Main Container */}
+              <main className="max-w-7xl mx-auto px-6 mt-8 grid xl:grid-cols-12 gap-8 relative z-10">
+                
+                {/* Configuration Sidebar Form */}
+                <div className="xl:col-span-4 space-y-6">
+                  <div className="bg-white/90 p-7 rounded-[2rem] border border-white shadow-2xl backdrop-blur-md">
+                    <h2 className="text-lg font-black flex items-center gap-3 text-slate-800 border-b border-slate-100 pb-4 mb-6">
+                      <SvgIcon name="settings" className="w-6 h-6 text-purple-600 animate-spin-slow" /> KONFIGURASI DOKUMEN
+                    </h2>
+                    
+                    <div className="space-y-5 text-xs font-bold">
+                      {/* Administrative Block */}
+                      <div className="space-y-4 bg-gradient-to-tr from-indigo-50/50 to-rose-50/50 p-5 rounded-2xl border border-white">
+                        <h3 className="text-slate-500 text-[10px] tracking-wider uppercase font-black">Informasi Administrasi</h3>
+                        
+                        <div className="grid grid-cols-2 gap-4">
+                          <div>
+                            <label className="block text-slate-600 mb-1">Nama Guru</label>
+                            <input type="text" name="namaGuru" value={formData.namaGuru} onChange={handleInputChange} className="w-full bg-white/70 border border-slate-200 rounded-xl p-3 outline-none focus:ring-2 focus:ring-purple-400 transition-all text-xs" />
+                          </div>
+                          <div>
+                            <label className="block text-slate-600 mb-1">NIP/NIY</label>
+                            <input type="text" name="nipGuru" value={formData.nipGuru} onChange={handleInputChange} className="w-full bg-white/70 border border-slate-200 rounded-xl p-3 outline-none focus:ring-2 focus:ring-purple-400 transition-all text-xs" />
+                          </div>
+                        </div>
+
+                        <div className="grid grid-cols-2 gap-4">
+                          <div>
+                            <label className="block text-slate-600 mb-1">Nama Kepala Sekolah</label>
+                            <input type="text" name="namaKepsek" value={formData.namaKepsek} onChange={handleInputChange} className="w-full bg-white/70 border border-slate-200 rounded-xl p-3 outline-none focus:ring-2 focus:ring-purple-400 transition-all text-xs" />
+                          </div>
+                          <div>
+                            <label className="block text-slate-600 mb-1">NIP Kepala Sekolah</label>
+                            <input type="text" name="nipKepsek" value={formData.nipKepsek} onChange={handleInputChange} className="w-full bg-white/70 border border-slate-200 rounded-xl p-3 outline-none focus:ring-2 focus:ring-purple-400 transition-all text-xs" />
+                          </div>
+                        </div>
+
+                        <div className="grid grid-cols-2 gap-4">
+                          <div>
+                            <label className="block text-slate-600 mb-1">Nama Sekolah</label>
+                            <input type="text" name="namaSekolah" value={formData.namaSekolah} onChange={handleInputChange} className="w-full bg-white/70 border border-slate-200 rounded-xl p-3 outline-none focus:ring-2 focus:ring-purple-400 transition-all text-xs" />
+                          </div>
+                          <div>
+                            <label className="block text-slate-600 mb-1">Kelas / Fase</label>
+                            <input type="text" name="kelas" value={formData.kelas} onChange={handleInputChange} className="w-full bg-white/70 border border-slate-200 rounded-xl p-3 outline-none focus:ring-2 focus:ring-purple-400 transition-all text-xs" />
+                          </div>
+                        </div>
+
+                        <div className="grid grid-cols-2 gap-4">
+                          <div>
+                            <label className="block text-slate-600 mb-1">Semester</label>
+                            <input type="text" name="semester" value={formData.semester} onChange={handleInputChange} className="w-full bg-white/70 border border-slate-200 rounded-xl p-3 outline-none focus:ring-2 focus:ring-purple-400 transition-all text-xs" />
+                          </div>
+                          <div>
+                            <label className="block text-slate-600 mb-1">Tahun Pelajaran</label>
+                            <input type="text" name="tahunPelajaran" value={formData.tahunPelajaran} onChange={handleInputChange} className="w-full bg-white/70 border border-slate-200 rounded-xl p-3 outline-none focus:ring-2 focus:ring-purple-400 transition-all text-xs" />
+                          </div>
+                        </div>
+                      </div>
+
+                      {/* Curriculum Block */}
+                      <div className="space-y-4 bg-gradient-to-tr from-cyan-50/50 to-teal-50/50 p-5 rounded-2xl border border-white">
+                        <h3 className="text-slate-500 text-[10px] tracking-wider uppercase font-black">Spesifikasi Akademik & Kurikulum</h3>
+                        
+                        <div>
+                          <label className="block text-slate-600 mb-1">Jenjang Pendidikan</label>
+                          <select name="jenjang" value={formData.jenjang} onChange={handleInputChange} className="w-full bg-white/70 border border-slate-200 rounded-xl p-3 outline-none focus:ring-2 focus:ring-purple-400 transition-all text-xs">
+                            {JENJANG.map(j => <option key={j} value={j}>{j}</option>)}
+                          </select>
+                        </div>
+
+                        {formData.jenjang === 'SMK' && (
+                          <div className="space-y-4 border-l-2 border-indigo-400 pl-3">
+                            <div>
+                              <label className="block text-slate-600 mb-1">Bidang Keahlian SMK</label>
+                              <select name="bidangKeahlian" value={formData.bidangKeahlian} onChange={handleInputChange} className="w-full bg-white/70 border border-slate-200 rounded-xl p-3 outline-none text-xs">
+                                {Object.keys(SMK_DATABASE).map(b => <option key={b} value={b}>{b}</option>)}
+                              </select>
+                            </div>
+
+                            <div>
+                              <label className="block text-slate-600 mb-1">Program Keahlian SMK</label>
+                              <select name="programKeahlian" value={formData.programKeahlian} onChange={handleInputChange} className="w-full bg-white/70 border border-slate-200 rounded-xl p-3 outline-none text-xs">
+                                {Object.keys(SMK_DATABASE[formData.bidangKeahlian] || {}).map(p => <option key={p} value={p}>{p}</option>)}
+                              </select>
+                            </div>
+
+                            <div>
+                              <label className="block text-slate-600 mb-1">Konsentrasi Keahlian (KKA)</label>
+                              <select name="konsentrasiKeahlian" value={formData.konsentrasiKeahlian} onChange={handleInputChange} className="w-full bg-white text-indigo-700 border border-indigo-200 rounded-xl p-3 outline-none text-xs font-black shadow-sm">
+                                {(SMK_DATABASE[formData.bidangKeahlian]?.[formData.programKeahlian] || []).map(k => <option key={k} value={k}>{k}</option>)}
+                              </select>
+                            </div>
+                          </div>
+                        )}
+
+                        {formData.jenjang === 'SLB' && (
+                          <div>
+                            <label className="block text-slate-600 mb-1">Kategori Disabilitas Siswa (SLB)</label>
+                            <select name="kategoriSiswaSLB" value={formData.kategoriSiswaSLB} onChange={handleInputChange} className="w-full bg-white border border-slate-200 rounded-xl p-3 outline-none text-xs">
+                              <option value="A (Tunanetra)">Tunanetra (A)</option>
+                              <option value="B (Tunarungu)">Tunarungu (B)</option>
+                              <option value="C (Tunagrahita)">Tunagrahita (C)</option>
+                              <option value="D (Tunadaksa)">Tunadaksa (D)</option>
+                              <option value="Autisme">Autisme</option>
+                            </select>
+                          </div>
+                        )}
+
+                        <div>
+                          <label className="block text-slate-600 mb-1">Mata Pelajaran (Kurikulum Terbaru 2026/2027)</label>
+                          {formData.jenjang === 'SMK' ? (
+                            <select name="mataPelajaran" value={formData.mataPelajaran} onChange={handleInputChange} className="w-full bg-white border border-slate-200 rounded-xl p-3 outline-none text-xs font-black">
+                              <optgroup label="A. Mata Pelajaran Umum (Wajib)">
+                                <option value="Pendidikan Agama dan Budi Pekerti">Pendidikan Agama dan Budi Pekerti</option>
+                                <option value="Pendidikan Pancasila">Pendidikan Pancasila</option>
+                                <option value="Bahasa Indonesia">Bahasa Indonesia</option>
+                                <option value="Matematika">Matematika</option>
+                                <option value="Bahasa Inggris">Bahasa Inggris</option>
+                                <option value="Informatika">Informatika</option>
+                                <option value="PJOK">PJOK</option>
+                                <option value="Sejarah">Sejarah</option>
+                                <option value="Seni dan Budaya">Seni dan Budaya</option>
+                                <option value="Muatan Lokal">Muatan Lokal</option>
+                              </optgroup>
+                              <optgroup label="B. Kompetensi / Konsentrasi Keahlian">
+                                <option value={formData.konsentrasiKeahlian}>{formData.konsentrasiKeahlian}</option>
+                              </optgroup>
+                            </select>
+                          ) : (
+                            <select name="mataPelajaran" value={formData.mataPelajaran} onChange={handleInputChange} className="w-full bg-white/70 border border-slate-200 rounded-xl p-3 outline-none text-xs">
+                              {(MAPEL_DB[formData.jenjang] || []).map(m => <option key={m} value={m}>{m}</option>)}
+                            </select>
+                          )}
+                        </div>
+
+                        <div>
+                          <label className="block text-slate-600 mb-1">Jenis Dokumen Perangkat</label>
+                          <select name="jenisPerangkat" value={formData.jenisPerangkat} onChange={handleInputChange} className="w-full bg-indigo-600 text-white border-none rounded-xl p-3 outline-none shadow-lg text-xs font-bold">
+                            {PERANGKAT.map(p => <option key={p} value={p}>{p}</option>)}
+                          </select>
+                        </div>
+                      </div>
+
+                      {/* Pedagogy Details */}
+                      <div className="space-y-4 bg-gradient-to-tr from-pink-50/50 to-purple-50/50 p-5 rounded-2xl border border-white">
+                        <h3 className="text-slate-500 text-[10px] tracking-wider uppercase font-black">Fokus Pedagogi</h3>
+                        
+                        <div>
+                          <label className="block text-slate-600 mb-1">Topik Utama / Unit Pembelajaran</label>
+                          <textarea name="topik" value={formData.topik} onChange={handleInputChange} rows="3" className="w-full bg-white/70 border border-slate-200 rounded-xl p-3 outline-none resize-none text-xs" />
+                        </div>
+
+                        <div>
+                          <label className="block text-slate-600 mb-1">Karakteristik & Gaya Belajar Murid</label>
+                          <textarea name="karakteristikMurid" value={formData.karakteristikMurid} onChange={handleInputChange} rows="2" className="w-full bg-white/70 border border-slate-200 rounded-xl p-3 outline-none resize-none text-xs" />
+                        </div>
+                      </div>
+
+                      {/* Generate Action Button */}
+                      <button 
+                        onClick={generateDocument} 
+                        disabled={isGenerating} 
+                        className="w-full py-4 bg-gradient-to-r from-rose-500 via-purple-600 to-indigo-600 hover:brightness-110 text-white rounded-[1.2rem] shadow-xl shadow-purple-200 transition-all flex justify-center items-center gap-3 text-xs"
+                      >
+                        {isGenerating ? <SvgIcon name="loader" /> : <><SvgIcon name="sparkles" /> BUAT DOKUMEN SEKARANG</>}
+                      </button>
+                    </div>
+                  </div>
+                </div>
+
+                {/* Right Preview Frame Section */}
+                {}
+                <div className="xl:col-span-8 flex flex-col items-center">
+                  <div className="w-full max-w-[210mm] bg-white border border-slate-200 p-4 rounded-3xl mb-6 flex items-center justify-between shadow-2xl backdrop-blur-lg">
+                    <div className="flex items-center gap-3 px-4 py-2 bg-slate-100 rounded-2xl">
+                      <SvgIcon name="activity" className="text-purple-600 w-5 h-5 animate-pulse" />
+                      <span className="text-xs font-black text-slate-700 uppercase tracking-tighter">Preview: {formData.jenisPerangkat}</span>
+                    </div>
+                    <div className="bg-gradient-to-r from-rose-500 to-purple-600 text-white px-4 py-2 rounded-2xl text-[10px] font-black shadow-lg">A4 PRESISI CETAK</div>
+                  </div>
+
+                  <div className="w-full max-w-[210mm] bg-slate-200/50 p-8 rounded-[3rem] shadow-inner overflow-x-auto min-h-[900px] flex justify-center border border-white/50">
+                    {!aiData && !isGenerating ? (
+                      <div className="flex flex-col items-center justify-center my-auto text-slate-400">
+                        <SvgIcon name="bookmark" className="w-20 h-20 mb-4 animate-bounce-slow" />
+                        <p className="font-bold text-center">Konfigurasikan formulir samping, lalu klik tombol <br /><strong>"Buat Dokumen Sekarang"</strong>.</p>
+                      </div>
+                    ) : isGenerating ? (
+                      <div className="flex flex-col items-center justify-center my-auto text-purple-600">
+                        <SvgIcon name="loader" className="w-20 h-20 mb-4" />
+                        <p className="font-black animate-pulse">Menghitung Alur Deep Learning...</p>
+                      </div>
+                    ) : (
+                      <div ref={documentRef} style={{ width: '210mm', minHeight: '297mm', backgroundColor: 'white', padding: '20mm', boxShadow: '0 20px 50px rgba(0,0,0,0.1)', fontFamily: 'Arial', color: 'black', boxSizing: 'border-box' }}>
+                        
+                        {/* Visual Header / Kop Surat */}
+                        <div style={{ textAlign: 'center', borderBottom: '4px double black', paddingBottom: '10px', marginBottom: '20px' }}>
+                          <h2 style={{ margin: 0, fontSize: '15pt', fontWeight: 'bold' }}>{formData.jenisPerangkat.toUpperCase()}</h2>
+                          <h3 style={{ margin: 0, fontSize: '12pt', fontWeight: 'bold', color: '#0a588c' }}>{formData.mataPelajaran.toUpperCase()}</h3>
+                          <p style={{ margin: '5px 0 0 0', fontSize: '9pt', fontWeight: 'bold' }}>TAHUN AJARAN {formData.tahunPelajaran} | {formData.namaSekolah}</p>
+                        </div>
+
+                        {/* Administrative Table */}
+                        <table style={{ width: '100%', marginBottom: '20px', border: 'none' }}>
+                          <tbody>
+                            <tr>
+                              <td style={{ width: '15%', border: 'none', fontWeight: 'bold', fontSize: '9pt', padding: '4px' }}>Guru Pengampu</td>
+                              <td style={{ width: '45%', border: 'none', fontSize: '9pt', padding: '4px' }}>: {formData.namaGuru}</td>
+                              <td style={{ width: '15%', border: 'none', fontWeight: 'bold', fontSize: '9pt', padding: '4px' }}>Kelas / Fase</td>
+                              <td style={{ width: '25%', border: 'none', fontSize: '9pt', padding: '4px' }}>: {formData.kelas}</td>
+                            </tr>
+                            <tr>
+                              <td style={{ border: 'none', fontWeight: 'bold', fontSize: '9pt', padding: '4px' }}>NIP / NIK</td>
+                              <td style={{ border: 'none', fontSize: '9pt', padding: '4px' }}>: {formData.nipGuru || '-'}</td>
+                              <td style={{ border: 'none', fontWeight: 'bold', fontSize: '9pt', padding: '4px' }}>Semester</td>
+                              <td style={{ border: 'none', fontSize: '9pt', padding: '4px' }}>: {formData.semester}</td>
+                            </tr>
+                            <tr>
+                              <td style={{ border: 'none', fontWeight: 'bold', fontSize: '9pt', padding: '4px' }}>Topik Utama</td>
+                              <td style={{ border: 'none', fontSize: '9pt', padding: '4px', fontStyle: 'italic' }}>: {formData.topik}</td>
+                              <td style={{ border: 'none', fontWeight: 'bold', fontSize: '9pt', padding: '4px' }}>Karakteristik</td>
+                              <td style={{ border: 'none', padding: '4px', fontSize: '8pt' }}>: {formData.karakteristikMurid || 'Heterogen'}</td>
+                            </tr>
+                          </tbody>
+                        </table>
+
+                        {/* Multi-Template Dispatcher */}
+                        {formData.jenisPerangkat === 'Modul Ajar / RPP' ? (
+                          <table style={{ borderCollapse: 'collapse', width: '100%', border: '1px solid black' }}>
+                            <tbody>
+                              <tr style={{ backgroundColor: '#0a588c', color: 'white' }}>
+                                <td colSpan="2" style={{ textAlign: 'center', fontWeight: 'bold', padding: '8px', border: '1px solid black', fontSize: '11pt' }}>IDENTIFIKASI DESAIN PEMBELAJARAN MENDALAM</td>
+                              </tr>
+                              <tr>
+                                <td style={{ backgroundColor: '#f0f7fc', width: '25%', fontWeight: 'bold', border: '1px solid black', fontSize: '9pt', padding: '8px' }}>Peserta Didik</td>
+                                <td style={{ border: '1px solid black', fontSize: '9pt', padding: '8px' }}>{aiData?.pesertaDidik}</td>
+                              </tr>
+                              <tr>
+                                <td style={{ backgroundColor: '#f0f7fc', fontWeight: 'bold', border: '1px solid black', fontSize: '9pt', padding: '8px' }}>Materi Pelajaran</td>
+                                <td style={{ border: '1px solid black', fontSize: '9pt', padding: '8px' }}>{aiData?.materiPelajaran}</td>
+                              </tr>
+                              <tr>
+                                <td style={{ backgroundColor: '#f0f7fc', fontWeight: 'bold', border: '1px solid black', fontSize: '9pt', padding: '8px' }}>Dimensi Profil Lulusan (8 DPL)</td>
+                                <td style={{ border: '1px solid black', fontSize: '9pt', padding: '8px' }}>
+                                  <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: '8px', fontSize: '8pt' }}>
+                                    {DPL_LIST.map((dpl) => {
+                                      const isChecked = aiData?.dimensiProfil?.includes(dpl.id);
+                                      return (
+                                        <div key={dpl.id} style={{ display: 'flex', alignItems: 'center', gap: '4px' }}>
+                                          <span>{isChecked ? '☑' : '☐'}</span>
+                                          <span>{dpl.label}</span>
+                                        </div>
+                                      );
+                                    })}
+                                  </div>
+                                </td>
+                              </tr>
+                              <tr style={{ backgroundColor: '#0a588c', color: 'white' }}>
+                                <td colSpan="2" style={{ textAlign: 'center', fontWeight: 'bold', padding: '8px', border: '1px solid black', fontSize: '11pt' }}>DESAIN PEMBELAJARAN</td>
+                              </tr>
+                              <tr>
+                                <td style={{ backgroundColor: '#f0f7fc', fontWeight: 'bold', border: '1px solid black', fontSize: '9pt', padding: '8px' }}>Capaian & Lintas Disiplin</td>
+                                <td style={{ border: '1px solid black', fontSize: '9pt', padding: '8px' }}>
+                                  <strong>Capaian:</strong> {aiData?.capaianPembelajaran}<br />
+                                  <strong>Lintas Disiplin:</strong> {aiData?.lintasDisiplin}
+                                </td>
+                              </tr>
+                              <tr>
+                                <td style={{ backgroundColor: '#f0f7fc', fontWeight: 'bold', border: '1px solid black', fontSize: '9pt', padding: '8px' }}>Tujuan & Topik</td>
+                                <td style={{ border: '1px solid black', fontSize: '9pt', padding: '8px' }}>
+                                  <strong>Tujuan:</strong> {aiData?.tujuanPembelajaran}<br />
+                                  <strong>Topik:</strong> {aiData?.topikPembelajaran}
+                                </td>
+                              </tr>
+                              <tr>
+                                <td style={{ backgroundColor: '#f0f7fc', fontWeight: 'bold', border: '1px solid black', fontSize: '9pt', padding: '8px' }}>Praktik Pedagogis & Lingkungan</td>
+                                <td style={{ border: '1px solid black', fontSize: '9pt', padding: '8px' }}>
+                                  <strong>Metode:</strong> {aiData?.praktikPedagogis}<br />
+                                  <strong>Kemitraan:</strong> {aiData?.kemitraanPembelajaran}<br />
+                                  <strong>Lingkungan:</strong> {aiData?.lingkunganPembelajaran}
+                                </td>
+                              </tr>
+                              <tr style={{ backgroundColor: '#0a588c', color: 'white' }}>
+                                <td colSpan="2" style={{ textAlign: 'center', fontWeight: 'bold', padding: '8px', border: '1px solid black', fontSize: '11pt' }}>ALUR LANGKAH-LANGKAH PEMBELAJARAN (DEEP LEARNING)</td>
+                              </tr>
+                              <tr>
+                                <td style={{ backgroundColor: '#f0f7fc', fontWeight: 'bold', border: '1px solid black', fontSize: '9pt', padding: '8px' }}>Awal / Apersepsi</td>
+                                <td style={{ border: '1px solid black', fontSize: '9pt', padding: '8px' }}>{aiData?.awal}</td>
+                              </tr>
+                              <tr>
+                                <td style={{ backgroundColor: '#f0f7fc', fontWeight: 'bold', border: '1px solid black', fontSize: '9pt', padding: '8px' }}>Kegiatan Inti (Proses Bermakna)</td>
+                                <td style={{ border: '1px solid black', fontSize: '9pt', padding: '8px' }}>
+                                  <p style={{ margin: '0 0 8px 0' }}><strong>1. Memahami:</strong> {aiData?.intiMemahami}</p>
+                                  <p style={{ margin: '0 0 8px 0' }}><strong>2. Mengaplikasi:</strong> {aiData?.intiMengaplikasi}</p>
+                                  <p style={{ margin: '0' }}><strong>3. Merefleksi:</strong> {aiData?.intiMerefleksi}</p>
+                                </td>
+                              </tr>
+                              <tr>
+                                <td style={{ backgroundColor: '#f0f7fc', fontWeight: 'bold', border: '1px solid black', fontSize: '9pt', padding: '8px' }}>Kegiatan Penutup</td>
+                                <td style={{ border: '1px solid black', fontSize: '9pt', padding: '8px' }}>{aiData?.penutup}</td>
+                              </tr>
+                              <tr style={{ backgroundColor: '#0a588c', color: 'white' }}>
+                                <td colSpan="2" style={{ textAlign: 'center', fontWeight: 'bold', padding: '8px', border: '1px solid black', fontSize: '11pt' }}>STRATEGI ASESMEN PEMBELAJARAN</td>
+                              </tr>
+                              <tr>
+                                <td style={{ backgroundColor: '#f0f7fc', fontWeight: 'bold', border: '1px solid black', fontSize: '9pt', padding: '8px' }}>Asesmen Formatif & Sumatif</td>
+                                <td style={{ border: '1px solid black', fontSize: '9pt', padding: '8px' }}>
+                                  <strong>Asesmen Awal:</strong> {aiData?.awalAsesmen}<br />
+                                  <strong>Asesmen Proses:</strong> {aiData?.prosesAsesmen}<br />
+                                  <strong>Asesmen Akhir:</strong> {aiData?.akhirAsesmen}
+                                </td>
+                              </tr>
+                            </tbody>
+                          </table>
+                        ) : (
+                          <>
+                            <table style={{ borderCollapse: 'collapse', width: '100%', border: '1px solid black' }}>
+                              <thead>
+                                <tr style={{ backgroundColor: '#0a588c', color: 'white' }}>
+                                  {aiData?.tabelHeader?.map((h, i) => (
+                                    <th key={i} style={{ border: '1px solid black', padding: '8px', fontSize: '9pt', fontWeight: 'bold', textAlign: 'center' }}>{h}</th>
+                                  ))}
+                                </tr>
+                              </thead>
+                              <tbody>
+                                {aiData?.tabelRows?.map((r, i) => (
+                                  <tr key={i} style={{ backgroundColor: i % 2 === 0 ? 'white' : '#f4f9fd' }}>
+                                    {r.map((c, j) => (
+                                      <td key={j} style={{ border: '1px solid black', padding: '8px', fontSize: '8.5pt', whiteSpace: 'pre-line', verticalAlign: 'top' }}>{c}</td>
+                                    ))}
+                                  </tr>
+                                ))}
+                              </tbody>
+                            </table>
+                            {aiData?.catatanTambahan && (
+                              <div style={{ marginTop: '20px', padding: '10px', backgroundColor: '#eef6fc', borderLeft: '5px solid #0a588c', fontSize: '8.5pt', fontStyle: 'italic' }}>
+                                <strong>Rekomendasi Implementasi:</strong> {aiData?.catatanTambahan}
+                              </div>
+                            )}
+                          </>
+                        )}
+
+                        {/* Signature Block */}
+                        <table style={{ width: '100%', marginTop: '50px', textAlign: 'center', border: 'none' }}>
+                          <tbody>
+                            <tr>
+                              <td style={{ border: 'none', fontSize: '9pt', width: '50%', padding: '10px' }}>
+                                Mengetahui,<br />
+                                Kepala Sekolah {formData.namaSekolah}<br /><br /><br /><br />
+                                <strong><u>{formData.namaKepsek}</u></strong><br />
+                                NIP. {formData.nipKepsek || '-'}
+                              </td>
+                              <td style={{ border: 'none', fontSize: '9pt', width: '50%', padding: '10px' }}>
+                                Ditetapkan di: {formData.namaSekolah}, {new Date().toLocaleDateString('id-ID', {day: 'numeric', month: 'long', year: 'numeric'})}<br />
+                                Guru Mata Pelajaran<br /><br /><br /><br />
+                                <strong><u>{formData.namaGuru}</u></strong><br />
+                                NIP. {formData.nipGuru || '-'}
+                              </td>
+                            </tr>
+                          </tbody>
+                        </table>
+
+                      </div>
+                    )}
+                  </div>
+                </div>
+              </main>
+
+            </div>
+          );
+        }
+
+        const root = ReactDOM.createRoot(document.getElementById('root'));
+        root.render(<App />);
+    </script>
+</body>
+</html>
